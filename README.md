@@ -1,108 +1,86 @@
-# Distributed chat application
+# Fault-Tolerant Distributed Chat System
 
-## Overview
-The purpose of this project is to design a distributed chat application and to provide users with an instant messaging tool that has the ability to handle multiples of users simultaneously when needed and can be easily done. 
+A real-world distributed chat application where multiple server nodes handle client messages. 
+If the primary (leader) node crashes, the system automatically elects a new leader and continues working without data loss. 
 
-## Goals
-- The system should be highly scalable : Multiple clients and servers should be able to work together in the distributed system.
-- It should be fault-tolerant : The system should be up and running, even if one or multiple servers crash.
+This covers:
+- **Communication**: Apache Kafka / TCP sockets
+- **Synchronization**: Bully Election Algorithm
+- **Fault Tolerance**: UDP Heartbeat + TCP Replication
 
+## Project Structure
 
-## Execution
-- run server.py files on different systems which will be used as servers.
-- run client.py files on different systems which will be used as clients.
+```text
+distributed-chat/
+  server/
+    server.py        # Main server node, handles clients, forwards to Kafka
+    election.py      # Bully election algorithm
+    heartbeat.py     # Sends/receives heartbeats, detects crashed nodes
+    replication.py   # Replicates messages to peer nodes
+  client/
+    client.py        # Chat client that connects to leader node
+  kafka_integration/
+    producer.py      # Publishes messages to Kafka topic
+    consumer.py      # Consumes messages from Kafka
+  dashboard/
+    dashboard.py     # Prints live node status and current leader
+  config.py          # Node IDs, ports, Kafka broker config
+```
 
-## Brief Explanation about the algorithms used
+## Setup Instructions
 
-### Fault Tolerance
+1. **Install Python dependencies:**
+   ```bash
+   pip install kafka-python
+   ```
 
-A faulty system creates a human/economic loss, air and rail traffic control, telecommunication loss, etc. The need for a reliable fault tolerance mechanism reduces these risks to a minimum. In distributed systems, faults or failures are limited or part. A part failure in distributed systems is not equally critical because the entire system would not be offline or brought down, for example a system having more than one processing cores (CPU), and if one of the cores fails the system would not stop functioning as though that’s the one physical core in the system. Hence, the other cores would continue to function and process data normally. Nevertheless, in a non-distributed system when one of its components stops functioning, it would lead to a malfunction of the entire system or program and the corresponding processes would stop.  
-Fault tolerance is the dynamic method that’s used to keep the interconnected systems together, sustain reliability, and availability in distributed systems. The hardware and software redundancy methods are the known techniques of fault tolerance in distributed systems. The hardware methods ensure the addition of some hardware components such as CPUs, communication links, memory, and I/O devices while in the software fault tolerance method, specific programs are included to deal with faults. Efficient fault tolerance mechanism helps in detecting faults and if possible recovers from it.There are various definitions to what fault tolerance is. In dealing with fault tolerance, replication is typically used for general fault tolerance method to protect against system failure
+2. **Start Zookeeper & Kafka Broker:**
+   Download and extract Apache Kafka. Then open two terminals in the Kafka directory:
+   ```bash
+   # Terminal 1: Start Zookeeper
+   bin/windows/zookeeper-server-start.bat config/zookeeper.properties
 
+   # Terminal 2: Start Kafka
+   bin/windows/kafka-server-start.bat config/server.properties
+   ```
 
-### Dynamic discovery of hosts
+3. **Start 3 Server Nodes:**
+   Open 3 separate terminals in this project directory:
+   ```bash
+   # Terminal 1: Node 1
+   set NODE_ID=1
+   python server/server.py
 
-Here is some scenario:  
-Hosts: A, B, C, D, E, F, G  
-Your application knows only node (server) A. So your application asks A to join the net. And after A verifies your application to be allowed to and able tojoin the net tells your application all about B, C, D, E, F, G. Also the server Atells all the other nodes about your application joining the net. After thissimple routine all hosts know about your application and your applicationknows about all the hosts.  
+   # Terminal 2: Node 2
+   set NODE_ID=2
+   python server/server.py
 
-Now lets say Bobs application is also joinging the network asking sever E to
-join. Bobs application learns all about the other hosts A, B, C, D, F, G. And E
-tells Bobs application about your application. But then there is this message
-(or event) distribution system your application listens to and E just publish a
-message that Bobs application joined. Since your application listens to this
-kind of messages your application learns that Bobs application has also
-joined.  
-After some time server D crashed. Since the hosts A, B, C, E, F, G constantly
-listens to messages of D they notice that D is not sending any messages any
-more. So they send messages telling everyone listening that D has left the
-network. After a short periode D recovered and rejoined the network.  
-Thats basically all that is important about dynamic discovery of hosts. There
-are a bunch (at least one) of servers, you only know one or more (at least 3
-are mostly recommanded if one has crashed and is recovering) and asks to
-join and to get some more information about other hosts. Then your
-application listens to status informations or is requesting one of the server to
-keep your application informed about the events of joining and leaving of
-servers from the logical network.  
+   # Terminal 3: Node 3
+   set NODE_ID=3
+   python server/server.py
+   ```
 
-### Voting and Leader election
+4. **Start the Dashboard:**
+   Open a new terminal:
+   ```bash
+   python dashboard/dashboard.py
+   ```
 
-The objective of leader election is to provide one item (a process, host,
-thread, object, or human) specific powers in a distributed system. These
-specific abilities could include the capacity to delegate tasks, the ability to
-edit data, or even the responsibility for managing all system requests.  
-The election of a new leader is a powerful instrument for increasing
-efficiency, minimizing coordination, simplifying architectures, and lowering
-activities. Leader election, on the other hand, may generate additional failure
-modes and scale obstacles. Furthermore, leader election may make
-evaluating the validity of a system more challenging.  
-The goal of the leader election is to select a processor who will coordinate
-the system’s actions. A leader is usually chosen based on a criterion, such as10
-selecting the processor with the greatest identifier as the leader in any leader
-election procedure. The processors attain their terminated states when the
-leader is chosen. In a leader election algorithm, the terminated states are
-divided into elected and non-elected states. When a processor enters a
-non-elected state (or an elected state), it remains in that state at all times (or
-an elected state).  
+5. **Start Clients:**
+   Open one or more terminals for chatting:
+   ```bash
+   python client/client.py
+   ```
 
-### Heartbeat mechanism
+## Demo Scenario to Test
 
-In distributed systems, a heartbeat is a periodic signal generated by
-hardware or software to indicate normal operation or to synchronize other
-parts of a computer system. Heartbeat mechanism is one of the common
-techniques in mission critical systems for providing high availability and fault
-tolerance of network services by detecting the network or systems failures of
-nodes or daemons which belongs to a network cluster—administered by a
-master server—for the purpose of automatic adaptation and rebalancing of
-the system by using the remaining redundant nodes on the cluster to take
-over the load of failed nodes for providing constant services. Usually a
-heartbeat is sent between machines at a regular interval in the order of
-seconds; a heartbeat message. If the endpoint does not receive a heartbeat
-for a time—usually a few heartbeat intervals—the machine that should have
-sent the heartbeat is assumed to have failed. Heartbeat messages are
-typically sent non-stop on a periodic or recurring basis from the originator's
-start-up until the originator's shutdown. When the destination identifies a
-lack of heartbeat messages during an anticipated arrival period, the
-destination may determine that the originator has failed, shutdown, or is
-generally no longer available.
-
-
-### Multicast
-
-Communication between two processes in a distributed system is required to
-exchange various data, such as code or a file, between the processes. When
-one source process tries to communicate with multiple processes at once, it
-is called Group Communication. A group is a collection of interconnected
-processes with abstraction. This abstraction is to hide the message passing
-so that the communication looks like a normal procedure call. Group
-communication also helps the processes from different hosts to work
-together and perform operations in a synchronized manner, therefore
-increases the overall performance of the system.  
-When the host process tries to communicate with a designated group of
-processes in a distributed system at the same time. This technique is mainly
-used to find a way to address problem of a high workload on host system
-and redundant information from process in system. Multitasking can
-significantly decrease time taken for message handling.
-
-## Demo
-https://drive.google.com/drive/folders/1FbSGiwZTE8skRIXrOl5aQfs4AEqsk_x6?usp=sharing
+1. **Start all components**: 3 nodes, dashboard, and 2 clients. The node with the highest ID (Node 3) will be elected as the initial leader.
+2. **Chat**: Send messages from the clients. It works normally and messages are replicated and pushed to Kafka.
+3. **Crash the Leader**: Go to the terminal for Node 3 and press `Ctrl+C`.
+4. **Automatic Failover**:
+   - The `heartbeat` module detects the crash.
+   - The `election` module runs the Bully algorithm.
+   - Node 2 becomes the new leader.
+   - The dashboard updates automatically.
+5. **Reconnect**: Clients will briefly lose connection and seamlessly reconnect to the new leader (Node 2). They receive the full chat history instantly via replication.
+6. **Recovery**: Restart Node 3. It will detect Node 2 as the leader, join as a follower, and sync the chat history from Node 2.
